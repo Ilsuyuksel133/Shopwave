@@ -1,6 +1,8 @@
 # 🛍️ Shopwave
 
-A modern and user-friendly e-commerce marketplace platform.
+A modern and user-friendly e-commerce marketplace platform built with Next.js and Supabase.
+
+🌐 **Live Demo:** [shopwave-rust.vercel.app](https://shopwave-rust.vercel.app)
 
 ## ✨ Features
 
