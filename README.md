@@ -52,14 +52,23 @@ npm run dev
 
 \`\`\`
 app/
+
 ├── components/     → Navbar
+
 ├── giris/          → Login page
+
 ├── kayit/          → Register page
+
 ├── urunler/        → Product listing
+
 ├── sepet/          → Shopping cart
+
 ├── panel/          → Seller dashboard
+
 ├── siparislerim/   → Order tracking
+
 └── lib/            → Supabase client
+
 \`\`\`
 
 ## 📄 License
