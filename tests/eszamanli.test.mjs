@@ -65,6 +65,19 @@ describe('aynı anda gelen siparişler', { skip: !adres && 'TEST_DATABASE_URL ta
     assert.equal(await sayi('select stok as n from urunler where id = 2'), 0)
   })
 
+  test('aynı anda iki iptal gelirse stok bir kez geri eklenir', async () => {
+    const [a, b] = [await ortam.baglan(ALICI), await ortam.baglan(ALICI)]
+    await siparis(a, 2)
+    const iptal = (baglanti) => baglanti.query(`select siparis_durumu_degistir(1, 'iptal')`)
+    await a.query('begin')
+    await iptal(a)
+    const ikinci = iptal(b).then(() => null, (hata) => hata)
+    await kilitteBekliyor(b)
+    await a.query('commit')
+    assert.match((await ikinci).message, /uygun değil/)
+    assert.equal(await sayi('select stok as n from urunler where id = 2'), 1)
+  })
+
   test('5 ürün için aynı anda 12 sipariş gelirse tam 5 tanesi kabul edilir', async () => {
     const baglantilar = await Promise.all(Array.from({ length: 12 }, () => ortam.baglan(ALICI)))
     const sonuclar = await Promise.allSettled(baglantilar.map((b) => siparis(b, 1)))

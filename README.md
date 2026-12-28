@@ -12,10 +12,11 @@ A small e-commerce marketplace built with Next.js and Supabase (PostgreSQL). Sel
 - Sellers add, edit and delete their own products, with image upload
 - Product listing with search and category filter
 - Shopping cart, order creation and order history
+- Sellers see incoming orders and move them forward; buyers can cancel until the seller approves
 
 ## 🔒 How an order is created
 
-The browser sends only product ids, quantities and a request id. It never sends a price. The PostgreSQL function [`siparis_olustur`](supabase/migrations/0005_tekrar_eden_istek.sql) does the rest in a single transaction:
+The browser sends only product ids, quantities and a request id. It never sends a price. The PostgreSQL function [`siparis_olustur`](supabase/migrations/0006_siparis_durumu.sql) does the rest in a single transaction:
 
 1. Locks each product row (`select ... for update`), so two buyers cannot both take the last item.
 2. Reads the price from the `urunler` table and checks the stock.
@@ -25,6 +26,13 @@ If any step fails, everything is rolled back: there is no order without items, a
 
 **Retries are safe.** If the connection drops before the answer arrives, the buyer can press the button again. The browser reuses the same request id for the same cart, and a unique constraint on `(alici_id, istek_id)` makes the function return the first order instead of creating a second one.
 
+### Order status
+
+One order can contain products from several sellers, so each order item has its own status. The function `siparis_durumu_degistir` allows only these steps:
+
+- Seller: `beklemede` (waiting) → `onaylandi` (approved) → `kargoda` (shipped) → `teslim edildi` (delivered)
+- Buyer or seller: `beklemede` → `iptal` (cancelled), which puts the items back in stock
+
 ## 🛡️ Who can do what
 
 Access rules live in the database ([`0003_yetkiler.sql`](supabase/migrations/0003_yetkiler.sql)) as grants and Row Level Security policies, so they also apply to requests that bypass the website.
@@ -33,10 +41,11 @@ Access rules live in the database ([`0003_yetkiler.sql`](supabase/migrations/000
 |-------|---------|-------|--------|
 | `kategoriler` (categories) | read | read | read |
 | `urunler` (products) | read | read | read all, write own |
-| `siparisler`, `siparis_urunleri` (orders, order items) | – | read own | read own purchases |
+| `siparisler` (orders) | – | read own | read own purchases |
+| `siparis_urunleri` (order items) | – | read own | read own purchases and sales |
 | `profiles` | – | read own, change name | read own, change name |
 
-Nobody can write to the order tables directly. Orders are only created through `siparis_olustur`.
+Nobody can write to the order tables directly. Orders are only created and changed through the two functions above.
 
 The first version had none of this: Row Level Security was off, and the browser wrote the order, its total and its items in separate requests. [`0001`](supabase/migrations/0001_baslangic.sql) records that starting point; the later files upgrade it without losing data.
 
@@ -107,6 +116,7 @@ app/
 ├── sepet/          Cart and checkout
 ├── panel/          Seller dashboard
 ├── siparislerim/   Order history
+├── satislar/       Incoming orders for sellers
 └── lib/            Supabase client
 supabase/migrations/   Tables, access rules, order function
 tests/                 Order and access tests
