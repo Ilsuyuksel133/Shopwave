@@ -14,6 +14,18 @@ type SepetUrun = {
   gorsel_url: string
 }
 
+// Aynı sepet tekrar gönderilirse aynı istek numarası kullanılır; böylece
+// bağlantı koptuktan sonra yeniden denemek ikinci bir sipariş oluşturmaz.
+function istekNumarasi(urunler: { urun_id: number; adet: number }[]) {
+  const icerik = JSON.stringify(urunler)
+  const kayitli = JSON.parse(localStorage.getItem('siparis_istegi') || 'null')
+  if (kayitli?.icerik === icerik) return kayitli.id as string
+
+  const id = crypto.randomUUID()
+  localStorage.setItem('siparis_istegi', JSON.stringify({ id, icerik }))
+  return id
+}
+
 export default function Sepet() {
   const [sepet, setSepet] = useState<SepetUrun[]>([])
   const [yukleniyor, setYukleniyor] = useState(false)
@@ -65,22 +77,24 @@ export default function Sepet() {
     setYukleniyor(true)
     setHata('')
 
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) {
       router.push('/giris')
       return
     }
 
     // Fiyat gönderilmiyor: tutarı veritabanı kendi fiyatlarıyla hesaplar.
+    const urunler = sepet.map((urun) => ({ urun_id: urun.id, adet: urun.adet }))
     const { data: siparis, error } = await supabase.rpc('siparis_olustur', {
-      p_urunler: sepet.map((urun) => ({ urun_id: urun.id, adet: urun.adet })),
+      p_urunler: urunler,
+      p_istek_id: istekNumarasi(urunler),
     })
 
     if (error) {
       // P0001: fonksiyonun kullanıcı için yazdığı mesajlar (ör. stok yetersiz)
       setHata(error.code === 'P0001'
         ? error.message
-        : 'Sipariş onaylanamadı. Tekrar denemeden önce Siparişlerim sayfasını kontrol et.')
+        : 'Siparişin onayı alınamadı. Tekrar deneyebilirsin, aynı sipariş iki kez oluşmaz.')
       await sepetiGuncelle(sepet)
       setYukleniyor(false)
       return
@@ -88,6 +102,7 @@ export default function Sepet() {
 
     setOdenen(siparis.toplam_fiyat)
     localStorage.removeItem('sepet')
+    localStorage.removeItem('siparis_istegi')
     setSepet([])
     setBasari(true)
     setYukleniyor(false)
