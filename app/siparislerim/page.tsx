@@ -13,7 +13,8 @@ type Siparis = {
   siparis_urunleri: {
     adet: number
     birim_fiyat: number
-    urunler: { isim: string; gorsel_url: string }
+    urun_ismi: string
+    urunler: { gorsel_url: string } | null
   }[]
 }
 
@@ -44,7 +45,8 @@ export default function Siparislerim() {
         siparis_urunleri (
           adet,
           birim_fiyat,
-          urunler ( isim, gorsel_url )
+          urun_ismi,
+          urunler ( gorsel_url )
         )
       `)
       .eq('alici_id', user.id)
@@ -100,7 +102,7 @@ export default function Siparislerim() {
                         <span>📦</span>
                       )}
                     </div>
-                    <span className="flex-1">{item.urunler?.isim}</span>
+                    <span className="flex-1">{item.urun_ismi}</span>
                     <span>{item.adet} adet</span>
                     <span className="font-medium">{(item.birim_fiyat * item.adet).toLocaleString('tr-TR')} ₺</span>
                   </div>

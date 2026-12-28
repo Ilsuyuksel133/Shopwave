@@ -11,6 +11,7 @@ export default function Kayit() {
   const [rol, setRol] = useState('alici')
   const [yukleniyor, setYukleniyor] = useState(false)
   const [hata, setHata] = useState('')
+  const [bilgi, setBilgi] = useState('')
   const router = useRouter()
 
   async function kayitOl() {
@@ -20,6 +21,8 @@ export default function Kayit() {
     const { data, error } = await supabase.auth.signUp({
       email,
       password: sifre,
+      // Profili veritabanı bu bilgilerle oluşturur (0001_tablolar.sql)
+      options: { data: { isim, rol } },
     })
 
     if (error) {
@@ -28,12 +31,10 @@ export default function Kayit() {
       return
     }
 
-    if (data.user) {
-      await supabase.from('profiles').insert({
-        id: data.user.id,
-        isim,
-        rol,
-      })
+    if (!data.session) {
+      setBilgi('Hesabını etkinleştirmek için e-postana gelen bağlantıya tıkla.')
+      setYukleniyor(false)
+      return
     }
 
     router.push('/')
@@ -47,6 +48,12 @@ export default function Kayit() {
         {hata && (
           <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-4 text-sm">
             {hata}
+          </div>
+        )}
+
+        {bilgi && (
+          <div className="bg-green-50 text-green-600 p-3 rounded-lg mb-4 text-sm">
+            {bilgi}
           </div>
         )}
 

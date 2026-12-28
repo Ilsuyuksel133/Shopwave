@@ -88,7 +88,7 @@ export default function Panel() {
     let gorsel_url = urunlerim.find(u => u.id === duzenleId)?.gorsel_url || ''
 
     if (gorsel) {
-      const dosyaAdi = `${user.id}-${Date.now()}-${gorsel.name}`
+      const dosyaAdi = `${user.id}/${Date.now()}.${gorsel.name.split('.').pop()}`
       const { error: yuklemeHatasi } = await supabase.storage
         .from('urun-gorselleri').upload(dosyaAdi, gorsel)
       if (yuklemeHatasi) {
@@ -102,10 +102,14 @@ export default function Panel() {
     }
 
     if (duzenleId) {
+      // Stok değiştirilmediyse gönderme: form açıkken gelen siparişin düştüğü
+      // stoğu eski sayıyla ezmeyelim.
+      const eskiStok = urunlerim.find(u => u.id === duzenleId)?.stok
+      const yeniStok = parseInt(stok)
       const { error } = await supabase.from('urunler').update({
         isim, aciklama,
         fiyat: parseFloat(fiyat),
-        stok: parseInt(stok),
+        ...(yeniStok !== eskiStok && { stok: yeniStok }),
         kategori,
         gorsel_url,
       }).eq('id', duzenleId)
@@ -173,7 +177,7 @@ export default function Panel() {
               <label className="text-sm font-medium text-gray-700 block mb-1">
                 Ürün Görseli {duzenleId && <span className="text-gray-400 font-normal">(değiştirmek için seç)</span>}
               </label>
-              <input type="file" accept="image/*"
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif"
                 onChange={(e) => setGorsel(e.target.files?.[0] || null)}
                 className="w-full border rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-300" />
             </div>
