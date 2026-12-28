@@ -24,7 +24,7 @@ export default function Navbar() {
     <nav className="bg-white shadow-sm border-b sticky top-0 z-50">
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
         <Link href="/" className="text-xl font-bold text-orange-500">
-          Pazaryeri
+          Shopwave
         </Link>
         <div className="flex gap-4 items-center">
           <Link href="/urunler" className="text-gray-600 hover:text-orange-500 text-sm font-medium">
