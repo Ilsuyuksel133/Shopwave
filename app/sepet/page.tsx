@@ -18,11 +18,32 @@ export default function Sepet() {
   const [sepet, setSepet] = useState<SepetUrun[]>([])
   const [yukleniyor, setYukleniyor] = useState(false)
   const [basari, setBasari] = useState(false)
+  const [hata, setHata] = useState('')
+  const [odenen, setOdenen] = useState(0)
   const router = useRouter()
 
+  // Sepet tarayıcıda eskimiş olabilir: fiyat ve stoğu veritabanından tazele.
+  async function sepetiGuncelle(eskiSepet: SepetUrun[]) {
+    const { data } = await supabase
+      .from('urunler')
+      .select('id, isim, fiyat, stok, gorsel_url')
+      .in('id', eskiSepet.map((urun) => urun.id))
+    if (!data) return
+
+    const guncel = new Map((data as Omit<SepetUrun, 'adet'>[]).map((urun) => [urun.id, urun]))
+    // Bu sırada sepette yapılan adet değişiklikleri korunur.
+    setSepet((simdiki) => {
+      const yeniSepet = simdiki.map((urun) => ({ ...urun, stok: 0, ...guncel.get(urun.id) }))
+      localStorage.setItem('sepet', JSON.stringify(yeniSepet))
+      return yeniSepet
+    })
+  }
+
   useEffect(() => {
-    const kayitliSepet = localStorage.getItem('sepet')
-    if (kayitliSepet) setSepet(JSON.parse(kayitliSepet))
+    const kayitliSepet: SepetUrun[] = JSON.parse(localStorage.getItem('sepet') || '[]')
+    if (kayitliSepet.length === 0) return
+    setSepet(kayitliSepet)
+    sepetiGuncelle(kayitliSepet)
   }, [])
 
   function adetGuncelle(id: number, yeniAdet: number) {
@@ -42,6 +63,7 @@ export default function Sepet() {
 
   async function siparisOlustur() {
     setYukleniyor(true)
+    setHata('')
 
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
@@ -49,26 +71,22 @@ export default function Sepet() {
       return
     }
 
-    const { data: siparis, error } = await supabase
-      .from('siparisler')
-      .insert({ alici_id: user.id, toplam_fiyat: toplam, durum: 'beklemede' })
-      .select()
-      .single()
+    // Fiyat gönderilmiyor: tutarı veritabanı kendi fiyatlarıyla hesaplar.
+    const { data: siparis, error } = await supabase.rpc('siparis_olustur', {
+      p_urunler: sepet.map((urun) => ({ urun_id: urun.id, adet: urun.adet })),
+    })
 
-    if (error || !siparis) {
+    if (error) {
+      // P0001: fonksiyonun kullanıcı için yazdığı mesajlar (ör. stok yetersiz)
+      setHata(error.code === 'P0001'
+        ? error.message
+        : 'Sipariş onaylanamadı. Tekrar denemeden önce Siparişlerim sayfasını kontrol et.')
+      await sepetiGuncelle(sepet)
       setYukleniyor(false)
       return
     }
 
-    const siparisurunleri = sepet.map((urun) => ({
-      siparis_id: siparis.id,
-      urun_id: urun.id,
-      adet: urun.adet,
-      birim_fiyat: urun.fiyat,
-    }))
-
-    await supabase.from('siparis_urunleri').insert(siparisurunleri)
-
+    setOdenen(siparis.toplam_fiyat)
     localStorage.removeItem('sepet')
     setSepet([])
     setBasari(true)
@@ -77,6 +95,8 @@ export default function Sepet() {
 
   const toplam = sepet.reduce((acc, urun) => acc + urun.fiyat * urun.adet, 0)
 
+  const stokYetersiz = sepet.some((urun) => urun.adet > urun.stok)
+
   if (basari) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -84,7 +104,7 @@ export default function Sepet() {
         <div className="text-center py-24 px-4">
           <div className="text-6xl mb-4">🎉</div>
           <h1 className="text-2xl font-bold mb-2">Siparişin Alındı!</h1>
-          <p className="text-gray-500 mb-6">Siparişin başarıyla oluşturuldu.</p>
+          <p className="text-gray-500 mb-6">Toplam tutar: {odenen.toLocaleString('tr-TR')} ₺</p>
           <div className="flex gap-3 justify-center">
             <Link href="/siparislerim" className="bg-orange-500 text-white px-6 py-3 rounded-xl hover:bg-orange-600">
               Siparişlerimi Gör
@@ -127,6 +147,11 @@ export default function Sepet() {
                   <div className="flex-1">
                     <p className="font-medium text-gray-800">{urun.isim}</p>
                     <p className="text-orange-500 font-bold">{urun.fiyat.toLocaleString('tr-TR')} ₺</p>
+                    {urun.adet > urun.stok && (
+                      <p className="text-red-500 text-sm">
+                        {urun.stok === 0 ? 'Stokta yok' : `Stokta yalnızca ${urun.stok} adet var`}
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <button onClick={() => adetGuncelle(urun.id, urun.adet - 1)} className="w-8 h-8 rounded-full border flex items-center justify-center hover:bg-gray-100 font-bold">-</button>
@@ -157,9 +182,10 @@ export default function Sepet() {
                   <span>Toplam</span>
                   <span className="text-orange-500">{toplam.toLocaleString('tr-TR')} ₺</span>
                 </div>
+                {hata && <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-4 text-sm">{hata}</div>}
                 <button
                   onClick={siparisOlustur}
-                  disabled={yukleniyor}
+                  disabled={yukleniyor || stokYetersiz}
                   className="w-full bg-orange-500 text-white py-3 rounded-xl font-semibold hover:bg-orange-600 disabled:opacity-50"
                 >
                   {yukleniyor ? 'İşleniyor...' : 'Siparişi Tamamla'}

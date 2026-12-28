@@ -25,9 +25,9 @@ export default function AnaSayfa() {
 
       {/* Hero */}
       <div className="bg-gradient-to-br from-orange-500 to-orange-600 text-white py-24 text-center px-4">
-        <h1 className="text-5xl font-bold mb-4">Pazaryeri'ne Hoş Geldin</h1>
+        <h1 className="text-5xl font-bold mb-4">Shopwave&apos;e Hoş Geldin</h1>
         <p className="text-xl mb-8 opacity-90 max-w-xl mx-auto">
-          Binlerce ürün, güvenli alışveriş. Hemen keşfetmeye başla!
+          Satıcıların ürünlerini keşfet, sepetine ekle, siparişini takip et.
         </p>
         <div className="flex gap-3 justify-center flex-wrap">
           <Link href="/urunler" className="bg-white text-orange-500 px-8 py-3 rounded-xl font-semibold hover:bg-orange-50 transition-colors">
@@ -38,24 +38,6 @@ export default function AnaSayfa() {
               Ücretsiz Kayıt Ol
             </Link>
           )}
-        </div>
-      </div>
-
-      {/* İstatistikler */}
-      <div className="bg-white border-b">
-        <div className="max-w-6xl mx-auto px-4 py-6 grid grid-cols-3 gap-4 text-center">
-          <div>
-            <p className="text-2xl font-bold text-orange-500">1000+</p>
-            <p className="text-gray-500 text-sm">Ürün</p>
-          </div>
-          <div>
-            <p className="text-2xl font-bold text-orange-500">500+</p>
-            <p className="text-gray-500 text-sm">Satıcı</p>
-          </div>
-          <div>
-            <p className="text-2xl font-bold text-orange-500">%100</p>
-            <p className="text-gray-500 text-sm">Güvenli</p>
-          </div>
         </div>
       </div>
 
@@ -80,12 +62,12 @@ export default function AnaSayfa() {
       {/* Neden Biz */}
       <div className="bg-white py-12 border-t border-b">
         <div className="max-w-6xl mx-auto px-4">
-          <h2 className="text-2xl font-bold mb-8 text-center">Neden Pazaryeri?</h2>
+          <h2 className="text-2xl font-bold mb-8 text-center">Neden Shopwave?</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
-              { emoji: '🔒', baslik: 'Güvenli Alışveriş', aciklama: 'Tüm ödemeler şifreli ve güvence altında' },
-              { emoji: '🚚', baslik: 'Hızlı Teslimat', aciklama: 'Siparişlerin en kısa sürede kapında' },
-              { emoji: '↩️', baslik: 'Kolay İade', aciklama: '30 gün içinde sorunsuz iade garantisi' },
+              { emoji: '🔒', baslik: 'Doğru Tutar', aciklama: 'Sipariş tutarı ürünün güncel fiyatıyla sunucuda hesaplanır' },
+              { emoji: '📦', baslik: 'Güncel Stok', aciklama: 'Stok, sipariş anında kontrol edilir ve düşülür' },
+              { emoji: '📋', baslik: 'Sipariş Takibi', aciklama: 'Tüm siparişlerini ve durumlarını tek sayfada gör' },
             ].map((item) => (
               <div key={item.baslik} className="text-center p-6 rounded-2xl bg-orange-50">
                 <div className="text-4xl mb-3">{item.emoji}</div>
@@ -101,7 +83,7 @@ export default function AnaSayfa() {
       {!kullanici && (
         <div className="bg-orange-500 py-16 text-center px-4">
           <h2 className="text-3xl font-bold text-white mb-3">Hemen Üye Ol, Satmaya Başla!</h2>
-          <p className="text-white opacity-90 mb-6">Ücretsiz satıcı hesabı aç, ürünlerini dünyaya sat.</p>
+          <p className="text-white opacity-90 mb-6">Ücretsiz satıcı hesabı aç, ürünlerini listele.</p>
           <Link href="/kayit" className="bg-white text-orange-500 px-8 py-3 rounded-xl font-semibold hover:bg-orange-50 transition-colors">
             Ücretsiz Kayıt Ol
           </Link>
@@ -110,7 +92,7 @@ export default function AnaSayfa() {
 
       {/* Footer */}
       <footer className="bg-gray-800 text-gray-400 py-8 text-center text-sm">
-        <p>© 2024 Pazaryeri — Tüm hakları saklıdır.</p>
+        <p>© 2026 Shopwave</p>
       </footer>
     </div>
   )
