@@ -1,6 +1,7 @@
 import { beforeEach, afterEach, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { veritabaniKur, siparisVer, ALICI } from './veritabani.mjs'
+import { randomUUID } from 'node:crypto'
+import { veritabaniKur, siparisVer, ALICI, ALICI_2 } from './veritabani.mjs'
 
 let db
 beforeEach(async () => { db = await veritabaniKur() })
@@ -61,4 +62,30 @@ test('ürün sonradan silinse de sipariş geçmişi korunur', async () => {
   await db.query('delete from urunler where id = 1')
   const { rows } = await db.query('select urun_id, urun_ismi, birim_fiyat from siparis_urunleri')
   assert.deepEqual(rows, [{ urun_id: null, urun_ismi: 'Kulaklık', birim_fiyat: '100.00' }])
+})
+
+test('aynı istek tekrar gönderilirse ikinci sipariş oluşmaz', async () => {
+  const istek = randomUUID()
+  const ilk = await siparisVer(db, ALICI, [{ urun_id: 1, adet: 2 }], istek)
+  const tekrar = await siparisVer(db, ALICI, [{ urun_id: 1, adet: 2 }], istek)
+  assert.deepEqual(tekrar, ilk)
+  assert.equal(await sayi('select count(*) as n from siparisler'), 1)
+  assert.equal(await stok(1), 3)
+})
+
+test('farklı istekler ve farklı alıcılar ayrı sipariş oluşturur', async () => {
+  const istek = randomUUID()
+  await siparisVer(db, ALICI, [{ urun_id: 1, adet: 1 }], istek)
+  await siparisVer(db, ALICI, [{ urun_id: 1, adet: 1 }])
+  await siparisVer(db, ALICI_2, [{ urun_id: 1, adet: 1 }], istek)
+  assert.equal(await sayi('select count(*) as n from siparisler'), 3)
+  assert.equal(await stok(1), 2)
+})
+
+test('reddedilen istek, stok gelince aynı numarayla başarılı olabilir', async () => {
+  const istek = randomUUID()
+  await assert.rejects(siparisVer(db, ALICI, [{ urun_id: 2, adet: 2 }], istek), /yeterli stok yok/)
+  await db.query('update urunler set stok = 2 where id = 2')
+  await siparisVer(db, ALICI, [{ urun_id: 2, adet: 2 }], istek)
+  assert.equal(await stok(2), 0)
 })
