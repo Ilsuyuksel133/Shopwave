@@ -3,17 +3,27 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useRouter } from 'next/navigation'
+import type { User } from '@supabase/supabase-js'
 
 export default function Navbar() {
-  const [kullanici, setKullanici] = useState<any>(null)
+  const [kullanici, setKullanici] = useState<User | null>(null)
+  const [satici, setSatici] = useState(false)
   const router = useRouter()
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => setKullanici(user))
-    supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setKullanici(session?.user ?? null)
     })
+    return () => subscription.unsubscribe()
   }, [])
+
+  const kullaniciId = kullanici?.id
+  useEffect(() => {
+    if (!kullaniciId) return
+    supabase.from('profiles').select('rol').eq('id', kullaniciId).single()
+      .then(({ data }) => setSatici(data?.rol === 'satici'))
+  }, [kullaniciId])
 
   async function cikisYap() {
     await supabase.auth.signOut()
@@ -26,7 +36,7 @@ export default function Navbar() {
         <Link href="/" className="text-xl font-bold text-orange-500">
           Shopwave
         </Link>
-        <div className="flex gap-4 items-center">
+        <div className="flex flex-wrap justify-end gap-x-4 gap-y-2 items-center">
           <Link href="/urunler" className="text-gray-600 hover:text-orange-500 text-sm font-medium">
             Ürünler
           </Link>
@@ -34,6 +44,13 @@ export default function Navbar() {
             <>
               <Link href="/siparislerim" className="text-gray-600 hover:text-orange-500 text-sm font-medium">
                 Siparişlerim
+              </Link>
+            </>
+          )}
+          {kullanici && satici && (
+            <>
+              <Link href="/satislar" className="text-gray-600 hover:text-orange-500 text-sm font-medium">
+                Gelen Siparişler
               </Link>
               <Link href="/panel" className="text-gray-600 hover:text-orange-500 text-sm font-medium">
                 Panel
